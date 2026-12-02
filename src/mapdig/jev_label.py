@@ -104,11 +104,15 @@ def run(a):
         b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue(), (x0, y0)
 
     cache = ApiCache(a.cache, a.api_mode); jev = Jev(cache, repeat=a.repeat)
+    crops = []   # cut every crop first: a GDAL dataset must not be read from several threads
+    for i, p in enumerate(pts):
+        png, origin = crop_png(p)
+        open(os.path.join(a.outdir, "crops", f"{i:04d}.png"), "wb").write(png)
+        crops.append((png, origin))
     def ask(ip):
         i, p = ip
-        png, (x0, y0) = crop_png(p)
+        png, (x0, y0) = crops[i]
         name = f"{i:04d}.png"
-        open(os.path.join(a.outdir, "crops", name), "wb").write(png)
         r = jev.label_and_box(png, legend[p["cls"]], p["cls"], mark=a.mark, version=a.prompt_version)
         ans = r["response"]["answers"]
         bx = ans["label_box"]["box"]
