@@ -496,12 +496,12 @@ if "yolo" in config:
     rule jev_label:
         input: map=f"{YMAP}/map.tif", symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT,
                det=f"{OUT}/yolo/detect/stamped_{{dsplit}}.json"
-        output: f"{OUT}/jev_label/{{dsplit}}/{{source}}_{{mark}}/r{{rep}}/results.json"
-        wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners"
+        output: f"{OUT}/jev_label/{{pv}}/{{dsplit}}/{{source}}_{{mark}}/r{{rep}}/results.json"
+        wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners", pv="label-v[0-9]+"
         params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
-        log: f"{OUT}/logs/jev_label_{{dsplit}}_{{source}}_{{mark}}_r{{rep}}.log"
+        log: f"{OUT}/logs/jev_label_{{pv}}_{{dsplit}}_{{source}}_{{mark}}_r{{rep}}.log"
         shell:
             "{ML} mapdig jev-label --map {input.map} --symbols {input.symbols} --classes {input.classes} "
             "--labels {input.labels} --split-json {input.split} --split {wildcards.dsplit} --source {wildcards.source} "
-            "--detections {input.det} --mark {wildcards.mark} --repeat {wildcards.rep} {params.api} "
+            "--detections {input.det} --mark {wildcards.mark} --prompt-version {wildcards.pv} --repeat {wildcards.rep} {params.api} "
             "--outdir $(dirname {output}) > {log} 2>&1"

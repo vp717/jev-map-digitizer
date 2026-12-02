@@ -27,6 +27,16 @@ LABEL_PROMPTS = {   # label association (stage jev-label); versioned like PROMPT
                  "that label's text and nothing else.",
         "mark": {"none": "", "corners": " (marked by four small magenta corner brackets)"},
     },
+    "label-v2": {   # v1's box landed on the symbol itself (20-28 of 31 boxes held the icon centre)
+        "has": "`map` is a crop of a map centred on one drawn instance of {symbol}{mark}. Does that symbol at the "
+               "centre have its own text label: a name printed for it, usually just below or beside it? Answer no "
+               "if there is no text near it, or if the nearby text belongs to a different symbol, a street, an area "
+               "or a house number.",
+        "where": "In `map`, {symbol} is drawn at the centre{mark}. Find the name text printed for it. Box only the "
+                 "letters of that name, all of its lines. Do not include the symbol itself, other symbols or any "
+                 "other text.",
+        "mark": {"none": "", "corners": " (marked by four small magenta corner brackets)"},
+    },
 }
 
 class Jev:
@@ -141,7 +151,7 @@ class Jev:
                 r = self.client.system_one(
                     state={"map": crop},
                     questions={"has_label": Noul(instructions=p["has"].format(symbol=symbol, mark=p["mark"][mark])),
-                               "label_box": Box(instructions=p["where"])},
+                               "label_box": Box(instructions=p["where"].format(symbol=symbol, mark=p["mark"][mark]))},
                     model=self.model)
             return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
 
