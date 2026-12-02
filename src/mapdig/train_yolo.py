@@ -22,6 +22,9 @@ def add_args(p):
 
 def run(a):
     import shutil
+    # WSL2 limits CUDA pinned (page-locked) host memory; the loaders' pin-memory thread failed with
+    # "CUDA error: out of memory" twice. Unpinned transfers are a little slower but don't fail.
+    os.environ.setdefault("PIN_MEMORY", "false")
     from ultralytics import YOLO
     from mapdig.apicache import sha256_bytes
     from mapdig.manifest import Manifest
