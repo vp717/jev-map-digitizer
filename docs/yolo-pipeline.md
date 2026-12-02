@@ -15,7 +15,7 @@ Can a detector trained **only from the legend** (symbols stamped onto symbol-fre
 
 ## Data split
 
-500 m blocks over Freiburg centre, seed 17: **train 60%, val 20%, test 20%**.
+800 m blocks (Web Mercator) over Freiburg centre, seed 17: **train 60%, val 20%, test 20%**.
 
 | Set | Legend-only YOLO | Real-label YOLO | Jev |
 |---|---|---|---|
@@ -62,7 +62,7 @@ All on the test blocks, scored **one-to-one, same class, within 7 px** (strict a
 
 ## Print, damage, scan
 
-- **Pages:** each test block (about 8) on its own A4 page, **in colour**, enlarged to about 0.25 mm per map pixel (an icon about 3.5 mm). Block ID and four corner crosses printed in the margin.
+- **Pages:** each test block (7) on its own A4 page, **in colour**, enlarged to about 0.25 mm per map pixel (an icon about 3.5 mm). Block ID and four corner crosses printed in the margin.
 - **Legend page:** one separate page with the 27-row legend at the same scale, assumed to be the legend for every map page. Its damage is a separate choice.
 - **Damage:** one page left clean (print-and-scan baseline); the others each get one or two kinds of damage: creasing or folding, crumpling, a coffee or water stain, pen or highlighter marks, sun fading, a small tear. Which page got what is logged.
 - **Scanning:** colour, 600 dpi, auto-enhance, sharpening and descreening off, PNG or TIFF.
