@@ -17,6 +17,18 @@ PROMPTS = {   # versioned: changing the wording changes the cache key and must b
     },
 }
 
+LABEL_PROMPTS = {   # label association (stage jev-label); versioned like PROMPTS
+    "label-v1": {
+        "has": "`map` is a crop of a map centred on one drawn instance of {symbol}{mark}. Does that symbol at the "
+               "centre have its own text label: a name printed for it, usually just below or beside it? Answer no "
+               "if there is no text near it, or if the nearby text belongs to a different symbol, a street, an area "
+               "or a house number.",
+        "where": "The text label that belongs to the symbol at the centre of `map`: one box around all lines of "
+                 "that label's text and nothing else.",
+        "mark": {"none": "", "corners": " (marked by four small magenta corner brackets)"},
+    },
+}
+
 class Jev:
     def __init__(self, cache, model=MODEL, prompt_version="v1", repeat=0):
         self.repeat = repeat   # run-level repeat number: cache key only, the request sent is unchanged
@@ -108,6 +120,28 @@ class Jev:
                     state={"map": tile},
                     questions={"present": Noul(instructions=p["present"].format(symbol=symbol)),
                                "where": Box(instructions=p["where"].format(symbol=symbol))},
+                    model=self.model)
+            return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
+
+        return self.cache.get_or_call("typesafe", request, call)
+
+    def label_and_box(self, crop_png: bytes, legend_png: bytes, label: str, mark="none", version="label-v1"):
+        """Noul 'does the centre symbol have its own text label?' + Box 'where is that label?'. Returns the cache entry."""
+        from typesafe_sdk import Box, Image, Noul
+        p = LABEL_PROMPTS[version]
+        request = {"model": self.model, "prompt_version": version, "questions": ["has_label", "label_box"], "mark": mark,
+                   "crop_sha256": sha256_bytes(crop_png), "legend_sha256": sha256_bytes(legend_png), "label": label}
+        if self.repeat:
+            request["repeat"] = self.repeat
+
+        def call():
+            crop, legend = Image(crop_png), Image(legend_png)
+            symbol = _symbol_phrase(label, str(legend), True)
+            with self.client.attach_assets(legend):
+                r = self.client.system_one(
+                    state={"map": crop},
+                    questions={"has_label": Noul(instructions=p["has"].format(symbol=symbol, mark=p["mark"][mark])),
+                               "label_box": Box(instructions=p["where"])},
                     model=self.model)
             return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
 

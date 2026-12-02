@@ -481,3 +481,27 @@ if "yolo" in config:
         shell:
             "{ML} mapdig exp-vote --map {input.map} --symbols {input.symbols} --demo-report {input.report} --threshold 0.95 "
             "--repeat {wildcards.rep} --lazy {params.api} --outdir $(dirname {output.summary}) > {log} 2>&1"
+
+    # Label association (docs/research/notes.md, 2026-12-02): YOLO detections per split, then Jev per point.
+    rule detect_yolo:
+        input: model=f"{OUT}/yolo/models/{{ymodel}}/weights/best.pt", map=f"{YMAP}/map.tif", split=YSPLIT
+        output: f"{OUT}/yolo/detect/{{ymodel}}_{{dsplit}}.json"
+        wildcard_constraints: dsplit="val|test"
+        log: f"{OUT}/logs/detect_{{ymodel}}_{{dsplit}}.log"
+        shell:
+            "{ML} mapdig detect-yolo --model {input.model} --map {input.map} --split-json {input.split} "
+            "--split {wildcards.dsplit} --out {output} > {log} 2>&1"
+
+    LABELS = f"{OUT}/labels/{Y['area']}_z{Y['zoom']}_s{Y['scale']}/labels.json"
+    rule jev_label:
+        input: map=f"{YMAP}/map.tif", symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT,
+               det=f"{OUT}/yolo/detect/stamped_{{dsplit}}.json"
+        output: f"{OUT}/jev_label/{{dsplit}}/{{source}}_{{mark}}/r{{rep}}/results.json"
+        wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
+        log: f"{OUT}/logs/jev_label_{{dsplit}}_{{source}}_{{mark}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig jev-label --map {input.map} --symbols {input.symbols} --classes {input.classes} "
+            "--labels {input.labels} --split-json {input.split} --split {wildcards.dsplit} --source {wildcards.source} "
+            "--detections {input.det} --mark {wildcards.mark} --repeat {wildcards.rep} {params.api} "
+            "--outdir $(dirname {output}) > {log} 2>&1"
