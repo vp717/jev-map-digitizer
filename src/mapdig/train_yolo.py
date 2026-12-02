@@ -22,10 +22,16 @@ def add_args(p):
 
 def run(a):
     import shutil
-    # WSL2 limits CUDA pinned (page-locked) host memory; the loaders' pin-memory thread failed with
-    # "CUDA error: out of memory" twice. Unpinned transfers are a little slower but don't fail.
-    os.environ.setdefault("PIN_MEMORY", "false")
     from ultralytics import YOLO
+    # WSL2 limits CUDA pinned (page-locked) host memory: the loaders' pin-memory thread failed with
+    # "CUDA error: out of memory" twice. Ultralytics 8.4 has no switch for it, so the detect trainer
+    # and validator get a build_dataloader that never pins. Slightly slower transfers, no failures.
+    import ultralytics.data.build as ub
+    import ultralytics.models.yolo.detect.train as dtrain, ultralytics.models.yolo.detect.val as dval
+    def _unpinned(*args, **kw):
+        kw["pin_memory"] = False
+        return ub.build_dataloader(*args, **kw)
+    dtrain.build_dataloader = dval.build_dataloader = _unpinned
     from mapdig.apicache import sha256_bytes
     from mapdig.manifest import Manifest
     m_ = Manifest("train-yolo", {k: getattr(a, k) for k in ("imgsz", "epochs", "patience", "batch", "seed")},
