@@ -94,12 +94,28 @@ rule groundtruth:
         gt=f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/gt.gpkg",
         summary=f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/gt_summary.csv",
         manifest=f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/manifest.json",
-    params: bbox=lambda w: " ".join(map(str, config["areas"][w.area]))
+        **({"clean": f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/clean.tif"} if config["render"].get("clean") else {}),
+    params:
+        bbox=lambda w: " ".join(map(str, config["areas"][w.area])),
+        flags=("--hide-faded " if config["render"].get("hide_faded") else "")
+              + ("--clean" if config["render"].get("clean") else ""),
     log: f"{OUT}/logs/groundtruth/{{area}}_z{{zoom}}_s{{scale}}.log"
     shell:
         "{RENDER} mapdig groundtruth --area {wildcards.area} --bbox {params.bbox} --zoom {wildcards.zoom} "
-        "--scale {wildcards.scale} --classes {input.classes} --legend-gt {input.legend_gt} "
+        "--scale {wildcards.scale} --classes {input.classes} --legend-gt {input.legend_gt} {params.flags} "
         "--outdir $(dirname {output.tif}) > {log} 2>&1"
+
+
+# Block split (YOLO comparison). clean.tif comes from the same groundtruth run when render.clean is set.
+rule split:
+    input:
+        map=f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/map.tif",
+        gt=f"{OUT}/maps/{{area}}/z{{zoom}}_s{{scale}}/gt.gpkg",
+    output: f"{OUT}/splits/{{area}}_z{{zoom}}_s{{scale}}.json"
+    params:
+        s=lambda w: f"--block-m {config['split']['block_m']} --seed {config['split']['seed']} --fractions "
+                    + " ".join(str(config["split"]["fractions"][k]) for k in ("train", "val", "test")),
+    shell: "{RENDER_NODB} mapdig split --map {input.map} --gt {input.gt} {params.s} --out {output}"
 
 
 # Not part of `all`: used once to choose classes.  uv run snakemake out/osm_phase1/class_counts_z17.csv
@@ -377,3 +393,45 @@ rule runlog:
         "src/mapdig/templates/runlog.html",
     output: "out/runlog/index.html"
     shell: "{ML} mapdig runlog --exp {OUT} --out out/runlog"
+
+
+# ---------------------------------------------------------------- legend-stamped YOLO (docs/yolo-pipeline.md)
+if "yolo" in config:
+    Y = config["yolo"]
+    YMAP = f"{OUT}/maps/{Y['area']}/z{Y['zoom']}_s{Y['scale']}"
+    YSPLIT = f"{OUT}/splits/{Y['area']}_z{Y['zoom']}_s{Y['scale']}.json"
+    YLEG = f"{OUT}/legend_read/z{Y['zoom']}_s{Y['scale']}/symbols.json"
+
+    wildcard_constraints:
+        ysplit="train|val",
+        ymodel="stamped|real",
+
+    rule stamp:
+        input: clean=f"{YMAP}/clean.tif", split=YSPLIT, symbols=YLEG, palette=f"{OUT}/palette/palette.json",
+               classes=config["classes"]
+        output: f"{OUT}/yolo/data/stamped/manifest_{{ysplit}}.json"
+        params: n=lambda w: Y["per_row"][w.ysplit], s=" ".join(map(str, Y["stamps"]))
+        log: f"{OUT}/logs/stamp_{{ysplit}}.log"
+        shell:
+            "{RENDER_NODB} mapdig stamp --clean {input.clean} --split-json {input.split} --split {wildcards.ysplit} "
+            "--symbols {input.symbols} --palette {input.palette} --classes {input.classes} --patch {Y[patch]} "
+            "--per-row {params.n} --stamps {params.s} --seed {Y[seed]} --outdir $(dirname {output}) > {log} 2>&1"
+
+    rule real_tiles:
+        input: map=f"{YMAP}/map.tif", gt=f"{YMAP}/gt.gpkg", split=YSPLIT, classes=config["classes"]
+        output: f"{OUT}/yolo/data/real/manifest_{{ysplit}}.json"
+        shell:
+            "{RENDER_NODB} mapdig real-tiles --map {input.map} --gt {input.gt} --split-json {input.split} "
+            "--split {wildcards.ysplit} --classes {input.classes} --patch {Y[patch]} --outdir $(dirname {output})"
+
+    rule train_yolo:
+        input:
+            tr=f"{OUT}/yolo/data/{{ymodel}}/manifest_train.json",
+            va=f"{OUT}/yolo/data/{{ymodel}}/manifest_val.json",
+            weights=Y["weights"],
+        output: f"{OUT}/yolo/models/{{ymodel}}/weights/best.pt"
+        log: f"{OUT}/logs/train_{{ymodel}}.log"
+        shell:
+            "{ML} mapdig train-yolo --data-dir $(dirname {input.tr}) --weights {input.weights} --imgsz {Y[imgsz]} "
+            "--epochs {Y[epochs]} --patience {Y[patience]} --batch {Y[batch]} --seed {Y[seed]} "
+            "--outdir {OUT}/yolo/models/{wildcards.ymodel} > {log} 2>&1"

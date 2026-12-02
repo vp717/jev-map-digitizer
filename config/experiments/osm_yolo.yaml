@@ -1,0 +1,63 @@
+# Legend-stamped YOLO vs Jev (design: docs/yolo-pipeline.md, agreed 2026-12-02). 27 legend rows
+# (v2 without the faded variants), faded variants hidden in every render, clean backgrounds.
+# Run: uv run snakemake out/osm_yolo/splits/freiburg_centre_z17_s1.json --cores 1 --configfile config/experiments/osm_yolo.yaml
+name: osm_yolo
+
+data:
+  extract_url: https://download.geofabrik.de/europe/germany/baden-wuerttemberg/freiburg-regbez/freiburg-regbez-latest.osm.pbf
+  # Pins the snapshot (2026-11-18T21:21:02Z). Geofabrik's "latest" moves daily, so a fresh
+  # fetch will fail this check: archive the .pbf with the paper (ODbL) for others to reproduce.
+  extract_md5: 68650c431104e692143f5fa453ac0afc
+  style_version: v5.9.0   # openstreetmap-carto; must match the render image (docker/render/Dockerfile)
+
+areas:   # WGS84 [min_lon, min_lat, max_lon, max_lat]
+  freiburg_centre:    [7.825, 47.983, 7.875, 48.008]
+
+classes: config/osm_classes_z17_v3.csv
+
+render:
+  zooms: [17]
+  scales: [1]
+  legend_columns: 2
+  hide_faded: true   # faded "restricted access" variants are out of scope: drawn nowhere
+  clean: true        # also write clean.tif (every class icon hidden): YOLO stamping backgrounds
+
+pilot_jev:   # not part of `all`; run: uv run snakemake out/osm_phase1/pilot_jev/summary.csv --cores 1
+  area: freiburg_centre
+  zoom: 17
+  scale: 1
+  classes: [Doctor, Parking, Church (Christian)]
+  setups: [640x2, 320x4, 160x8]
+  positives: 10
+  negatives: 5
+  seed: 17
+
+demo_tile:   # not part of `all`: uv run snakemake out/osm_phase1/demo_tile/report.json --cores 1
+  area: freiburg_centre
+  zoom: 17
+  scale: 1
+  tile: [1856, 960]   # the baseline tile
+  legend_upscale: 3   # sheet enlargement before Opus reads it
+
+# Not yet used by the workflow (stages still to be built):
+split:   {block_m: 800, fractions: {train: 0.6, val: 0.2, test: 0.2}, seed: 17}   # Web Mercator metres: 670 px, so a 640 px patch fits inside one block
+tiling:  {tile_px: 640, overlap_px: 32, upscale_k: [1, 2, 3, 4], resample: lanczos}
+legend_reader: {provider: anthropic, model: claude-opus-5-5}
+eval:    {match_px: 7, curve_px: [2, 20], split: test}
+api:     {cache: cache/api, mode: online}
+
+# Legend-stamped YOLO (docs/yolo-pipeline.md). One area/zoom/scale for now.
+yolo:
+  area: freiburg_centre
+  zoom: 17
+  scale: 1
+  patch: 640
+  stamps: [20, 40]          # per patch, random positions, no overlap between stamps
+  per_row: {train: 3000, val: 1000}   # stamped instances per legend row (val ~ val/train block ratio)
+  weights: data/weights/yolov8s.pt    # COCO-pretrained, Ultralytics assets v8.4.0, sha256 1f47a78b...
+  weights_sha256: 1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a
+  imgsz: 1280               # 640 px patches upscaled 2x inside YOLO: icons are 12-14 px
+  epochs: 100
+  patience: 20
+  batch: 8
+  seed: 17

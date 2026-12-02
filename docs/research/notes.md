@@ -4,6 +4,17 @@ A running lab notebook for the map-digitizer project: findings, numbers, surpris
 
 ---
 
+## 2026-12-02: YOLO comparison, stage 1: renders without faded icons, split, legend, stamping
+
+- **Renders** (`config/experiments/osm_yolo.yaml`, classes v3 = 27 legend rows): 11 faded symbolizers of our class icons set to opacity 0 in every render. Freiburg centre now has **1,211** drawn class icons (1,388 with faded). `clean.tif` = the same render with every class icon hidden (YOLO backgrounds); opacity 0 keeps placement, so nothing else moves.
+- **Blocks changed from 500 m to 800 m (Web Mercator, 670 px)** so a 640 px training patch fits inside one block and no background crosses splits. 35 blocks: 21 train, 7 val, 7 test (so 7 printed test pages). Icons: train 633, val 268, test 247 (63 in dropped edge slivers). **No test icons for Chalet, Museum, Taxi rank** (Chalet has 1 icon in the whole area), so they get no test score.
+- **Legend:** Opus read all 27 rows, labels exact, crops pixel-identical to the true boxes ($0.025); palette read $0.044.
+- **Stamping detail not in DIGMAPPER:** a legend crop is a rectangle of legend background. Pasting it as-is would put a beige square under every stamp, a shortcut YOLO could learn. Each crop becomes an RGBA sprite using legend information only: alpha = the pixel's share of its nearest Opus palette colour against the legend background; blends of two palette colours stay opaque. Holes in symbols (the medical crosses) come out transparent, as on the real map.
+- **Opus label -> class** uses the label text and the classes CSV, not symbols.json's `gt_*` fields (those come from the true legend boxes).
+- **Training:** COCO-pretrained YOLOv8s (Ultralytics 8.4.216, weights sha256 `1f47a78b...`), imgsz 1280, 100 epochs, patience 20, batch 8. Colour, flip, scale, rotation and mixup augmentation **off** (plain stamps; noise is a later step); mosaic and translate stay on.
+
+---
+
 ## 2026-12-02: Legend-stamped YOLO comparison agreed; design in ../yolo-pipeline.md
 
 - New comparison pipeline: YOLO trained only on Opus legend crops stamped onto renderer-cleaned train-block backgrounds (DIGMAPPER-style), against Jev and a real-label YOLO, on digital test blocks, synthetic print-and-scan damage, and printed, hand-damaged and scanned A4 pages. Full decisions in [../yolo-pipeline.md](../yolo-pipeline.md).

@@ -16,6 +16,10 @@ def add_args(p):
     p.add_argument("--classes", required=True)
     p.add_argument("--legend-gt", required=True, help="legend sheet_gt.json for this zoom/scale (icon sizes)")
     p.add_argument("--outdir", required=True)
+    p.add_argument("--hide-faded", action="store_true",
+                   help="draw no faded (opacity < 1) variant of the class icons anywhere: out of scope")
+    p.add_argument("--clean", action="store_true",
+                   help="also write clean.tif: the same render with every class icon hidden (YOLO backgrounds)")
 
 def run(a):
     import xml.etree.ElementTree as ET
@@ -27,7 +31,8 @@ def run(a):
     from mapdig.renderlib import STYLE_XML, bbox_lonlat_to_3857, snap_bbox, render_array, write_geotiff
 
     ogr.UseExceptions()
-    m_ = Manifest("groundtruth", {"area": a.area, "bbox": a.bbox, "zoom": a.zoom, "scale": a.scale},
+    m_ = Manifest("groundtruth", {"area": a.area, "bbox": a.bbox, "zoom": a.zoom, "scale": a.scale,
+                                  "hide_faded": a.hide_faded, "clean": a.clean},
                   inputs=[a.classes, a.legend_gt])
     os.makedirs(a.outdir, exist_ok=True)
     rows_ = list(csv.DictReader(open(a.classes)))
@@ -40,6 +45,16 @@ def run(a):
     for it in json.load(open(a.legend_gt))["items"]:
         icon_size.setdefault(it["file"], (it["box"][2] - it["box"][0], it["box"][3] - it["box"][1]))
     base_xml = open(STYLE_XML).read()
+    class_files = {c["file"] for c in classes}
+    if a.hide_faded:   # opacity 0 keeps collision/placement, so nothing else on the map moves
+        root = ET.fromstring(base_xml)
+        n_faded = 0
+        for ms in root.iter("MarkersSymbolizer"):
+            if ms.get("file") in class_files and ms.get("opacity") and float(ms.get("opacity")) < 1:
+                ms.set("opacity", "0"); n_faded += 1
+        base_xml = ET.tostring(root, encoding="unicode")
+        m_.extra["faded_symbolizers_hidden"] = n_faded
+        print(f"hid {n_faded} faded symbolizers", flush=True)
     from mapdig.geo import scale_denominator
     sd = scale_denominator(a.zoom)
 
@@ -62,18 +77,28 @@ def run(a):
             if ms is None or ms.get("file") != svg_file:
                 continue
             lo = float(ru.findtext("MinScaleDenominator") or 0); hi = float(ru.findtext("MaxScaleDenominator") or 1e30)
-            if lo <= sd < hi:
+            if lo <= sd < hi and ms.get("opacity") != "0":
                 out.setdefault((ms.get("fill"), ms.get("opacity")), []).append(" ".join((ru.findtext("Filter") or "").split()))
         return out
 
     bb = snap_bbox(*bbox_lonlat_to_3857(a.bbox), a.zoom)
     res = res_at_zoom(a.zoom, a.scale)
     t0 = time.time()
-    base = render_array(bb, a.zoom, a.scale)
+    base = render_array(bb, a.zoom, a.scale, xml=base_xml if a.hide_faded else None)
     h, w = base.shape[:2]
     write_geotiff(base, bb, os.path.join(a.outdir, "map.tif"), {"zoom": a.zoom, "scale": a.scale, "area": a.area,
                   "style": "openstreetmap-carto", "style_version": os.environ.get("CARTO_VERSION", "")})
     print(f"base {w}x{h} px rendered in {time.time()-t0:.0f}s", flush=True)
+    meta = {"zoom": a.zoom, "scale": a.scale, "area": a.area, "style": "openstreetmap-carto",
+            "style_version": os.environ.get("CARTO_VERSION", "")}
+    if a.clean:   # every class icon at opacity 0: the map exactly as drawn, minus our symbols
+        root = ET.fromstring(base_xml)
+        for ms in root.iter("MarkersSymbolizer"):
+            if ms.get("file") in class_files:
+                ms.set("opacity", "0")
+        clean = render_array(bb, a.zoom, a.scale, xml=ET.tostring(root, encoding="unicode"))
+        write_geotiff(clean, bb, os.path.join(a.outdir, "clean.tif"), dict(meta, clean="all class icons hidden"))
+        m_.extra["clean_changed_px"] = int((np.abs(base.astype(np.int16) - clean.astype(np.int16)).max(axis=2) > 8).sum())
 
     gpkg = os.path.join(a.outdir, "gt.gpkg")
     if os.path.exists(gpkg):
@@ -158,5 +183,6 @@ def run(a):
         wr = csv.writer(fh); wr.writerow(["label", "drawn", "merged_split", "suspect", "appearances"]); wr.writerows(summary)
     m_.extra["size_px"] = [w, h]
     m_.extra["icons_total"] = sum(s[1] for s in summary)
-    m_.write(os.path.join(a.outdir, "manifest.json"), outputs=["map.tif", "gt.gpkg", "gt_summary.csv"])
+    m_.write(os.path.join(a.outdir, "manifest.json"),
+             outputs=["map.tif", "gt.gpkg", "gt_summary.csv"] + (["clean.tif"] if a.clean else []))
     print(f"wrote {gpkg}; {m_.extra['icons_total']} icons in {time.time()-t0:.0f}s")

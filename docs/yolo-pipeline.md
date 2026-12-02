@@ -93,6 +93,6 @@ All on the test blocks, scored **one-to-one, same class, within 7 px** (strict a
 
 ## Settled after the design session
 
-- **Block size:** 500 m in Web Mercator units (EPSG:3857, the render's own grid): 419 map px per block side, about 335 m on the ground at 48°N. Chosen for simplicity; the user had no preference.
+- **Block size:** 800 m in Web Mercator units (EPSG:3857, the render's own grid): 670 map px, about 535 m on the ground at 48°N. First set to 500 m (419 px), changed while building so a 640 px patch fits inside one block. 35 blocks: 21 train, 7 val, 7 test (7 printed pages). The user had no preference.
 - **Legend page:** scanned both undamaged and damaged, as separate test conditions.
 - **Jev's cost** over the test blocks and stress tests is estimated before running.

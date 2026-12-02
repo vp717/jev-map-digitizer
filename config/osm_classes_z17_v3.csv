@@ -1,0 +1,28 @@
+file,label,group,appearance,class_label
+symbols/historic/memorial.svg,Memorial / Stolperstein,brown,,Memorial / Stolperstein
+symbols/historic/statue.svg,Statue,brown,,Statue
+symbols/historic/bust.svg,Bust,brown,,Bust
+symbols/tourism/artwork.svg,Artwork,brown,,Artwork
+symbols/tourism/museum.svg,Museum,brown,,Museum
+symbols/tourism/viewpoint.svg,Viewpoint,brown,,Viewpoint
+symbols/amenity/shelter.svg,Shelter,other-666666,,Shelter
+symbols/tourism/picnic.svg,Picnic site,green,#0c8416,Picnic site / table
+symbols/tourism/picnic.svg,Picnic table,green,#666666,Picnic site / table
+symbols/tourism/hotel.svg,Hotel,blue,,Hotel
+symbols/tourism/guest_house.svg,Guest house,blue,,Guest house
+symbols/tourism/chalet.svg,Chalet,blue,,Chalet
+symbols/amenity/doctors.svg,Doctor / clinic,red,,Doctor / clinic
+symbols/amenity/pharmacy.svg,Pharmacy,red,,Pharmacy
+symbols/amenity/hospital.svg,Hospital,red,,Hospital
+symbols/amenity/parking.svg,Parking,blue,,Parking
+symbols/highway/bus_stop.svg,Bus stop,blue,,Bus stop
+symbols/amenity/rental_bicycle.svg,Bicycle rental,blue,,Bicycle rental
+symbols/amenity/charging_station.svg,Charging station,blue,,Charging station
+symbols/amenity/taxi.svg,Taxi rank,blue,,Taxi rank
+symbols/leisure/playground.svg,Playground,green,,Playground
+symbols/leisure/fitness.svg,Fitness centre / station,green,,Fitness centre / station
+symbols/religion/christian.svg,Christian place of worship,other-000000,,Christian place of worship
+symbols/highway/traffic_light.svg,Traffic signals,other-545454,,Traffic signals
+symbols/amenity/drinking_water.svg,Drinking water,brown,,Drinking water
+symbols/shop/supermarket.svg,Supermarket,other-ac39ac,,Supermarket
+symbols/leisure/dance.svg,Dance venue,green,,Dance venue
