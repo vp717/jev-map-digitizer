@@ -13,6 +13,7 @@ STAGES = {
     "split":         ("mapdig.split", "add_args", "run", "assign map blocks to train / val / test"),
     "stamp":         ("mapdig.stamp", "add_args", "run", "legend-stamped YOLO patches on clean backgrounds (one split)"),
     "real-tiles":    ("mapdig.stamp", "add_args_real", "run_real", "real map patches with ground-truth labels (one split)"),
+    "label-truth":   ("mapdig.label_truth", "add_args", "run", "which class icons have a visible name label, and its text box"),
     "train-yolo":    ("mapdig.train_yolo", "add_args", "run", "train a YOLO detector on a stamped or real dataset"),
     "overlay":       ("mapdig.overlay", "add_args", "run", "draw ground truth over a map crop"),
     "read-legend":   ("mapdig.legend_read", "add_args", "run", "Claude Opus reads the legend; code crops symbols"),

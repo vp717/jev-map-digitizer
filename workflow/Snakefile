@@ -436,6 +436,16 @@ if "yolo" in config:
             "--epochs {Y[epochs]} --patience {Y[patience]} --batch {Y[batch]} --seed {Y[seed]} "
             "--outdir {OUT}/yolo/models/{wildcards.ymodel} > {log} 2>&1"
 
+    # Name labels of the class icons (label-association experiment): render diff with their text hidden.
+    rule label_truth:
+        input: db=DB_STAMP, map=f"{YMAP}/map.tif", gt=f"{YMAP}/gt.gpkg", classes=config["classes"]
+        output: f"{OUT}/labels/{Y['area']}_z{Y['zoom']}_s{Y['scale']}/labels.json"
+        params: flags="--hide-faded" if config["render"].get("hide_faded") else ""
+        log: f"{OUT}/logs/label_truth.log"
+        shell:
+            "{RENDER} mapdig label-truth --map {input.map} --gt {input.gt} --classes {input.classes} "
+            "--zoom {Y[zoom]} --scale {Y[scale]} {params.flags} --out {output} > {log} 2>&1"
+
     # Jev on the test blocks (docs/yolo-pipeline.md, method 3): the best current setup, colour-masked
     # (unmix) two-stage search, then the adaptive class decision; 3 runs (repeat number in the cache
     # key only). Same input as YOLO: each block with JEV_CTX px of surrounding map; the square tile is
