@@ -524,3 +524,15 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 - Geofabrik moved the extract into a sub-folder (`.../freiburg-regbez/freiburg-regbez-latest.osm.pbf`; the old URL returns a 308 redirect). It no longer publishes `.md5` files for it.
 - The snapshot is pinned by our own md5 `68650c43…` and the OSM replication timestamp **2026-11-18T21:21:02Z**. The "latest" file changes daily, so the `.pbf` must be archived with the paper.
 - openstreetmap-carto's `get-fonts.sh` fails (the Noto Emoji zip is invalid), so we use Ubuntu's Noto packages instead. Noto Emoji is missing, which only affects emoji in labels.
+
+### 2026-12-02 — YOLO: both models trained; first look on real val icons
+
+- Legend-only (stamped): stopped early at epoch 59, best epoch 39, synthetic val mAP50-95 0.994 (flat from about epoch 15: synthetic val can't tell epochs apart). Real-label: 100 epochs, best 98 (probably still improving; rerun with more epochs before calling it the ceiling).
+- Both models run on the **real val blocks** (26 patches, 268 icons; Ultralytics' own IoU scoring, P/R at its best-F1 confidence, so a cutoff chosen on these labels = oracle-like):
+
+| Model | P | R | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Legend-only (stamped) | 0.987 | 0.987 | 0.989 | 0.964 |
+| Real-label | 0.906 | 0.953 | 0.959 | 0.916 |
+
+- The legend-only model beats the real-label model on real icons. Likely reasons: on the digital render the map icons are pixel-identical to the legend crops, and the stamped set has ~3,000 examples per row against ~600 real icons in total. Digital is the easy case; the scans are the real test. Not test-block numbers: test scoring (one-to-one, 7 px) comes with the evaluate stage.
