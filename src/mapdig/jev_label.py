@@ -2,7 +2,7 @@
 
 Points come from detect-yolo (--source yolo: detections >= --cutoff, with YOLO's class) or from
 the ground truth (--source truth: true icons, true class), inside the blocks of one split.
-Per point: a --crop px square of the map centred on it, enlarged --k x, optionally with magenta
+Per point: a --crop px square of the map centred on it (--mark top: icon a quarter from the top), enlarged --k x, optionally with magenta
 corner brackets around the icon (--mark corners; brackets rather than a ring, so no line crosses
 the label text just below the icon). Jev sees the crop and the legend excerpt for the class and
 answers Noul "has its own label?" and Box "where is that label's text?" in one call.
@@ -29,7 +29,8 @@ def add_args(p):
     p.add_argument("--cutoff", type=float, default=0.25, help="YOLO confidence cutoff")
     p.add_argument("--crop", type=int, default=128)
     p.add_argument("--k", type=int, default=4)
-    p.add_argument("--mark", choices=["none", "corners"], default="none")
+    p.add_argument("--mark", choices=["none", "corners", "top"], default="none",
+                   help="top: corner brackets, and the icon a quarter of the crop from the top instead of centred")
     p.add_argument("--prompt-version", default="label-v1")
     p.add_argument("--threshold", type=float, default=0.5)
     p.add_argument("--iou", type=float, default=0.5)
@@ -89,12 +90,12 @@ def run(a):
 
     src = rasterio.open(a.map); R = a.crop // 2; K = a.k
     def crop_png(p):
-        x0, y0 = int(round(p["x"])) - R, int(round(p["y"])) - R
+        x0, y0 = int(round(p["x"])) - R, int(round(p["y"])) - (a.crop // 4 if a.mark == "top" else R)
         arr = np.full((a.crop, a.crop, 3), LAND, np.uint8)
         u0, v0, u1, v1 = max(0, x0), max(0, y0), min(src.width, x0 + a.crop), min(src.height, y0 + a.crop)
         arr[v0 - y0:v1 - y0, u0 - x0:u1 - x0] = np.moveaxis(src.read((1, 2, 3), window=Window(u0, v0, u1 - u0, v1 - v0)), 0, -1)
         im = Image.fromarray(arr).resize((a.crop * K, a.crop * K), Image.LANCZOS)
-        if a.mark == "corners":   # brackets 2 map px outside the icon box, arms 4 map px, 2 image px wide
+        if a.mark in ("corners", "top"):   # brackets 2 map px outside the icon box, arms 4 map px, 2 image px wide
             d = ImageDraw.Draw(im); col = (224, 33, 138)
             hx, hy = (p["w"] / 2 + 2) * K, (p["h"] / 2 + 2) * K; cx, cy = (p["x"] - x0) * K, (p["y"] - y0) * K; L = 4 * K
             for sx in (-1, 1):

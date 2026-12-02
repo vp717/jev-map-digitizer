@@ -37,6 +37,16 @@ LABEL_PROMPTS = {   # label association (stage jev-label); versioned like PROMPT
                  "other text.",
         "mark": {"none": "", "corners": " (marked by four small magenta corner brackets)"},
     },
+    "label-v3": {   # mark "top": the icon sits a quarter from the top (v2's boxes stayed ~one label height too high)
+        "has": "`map` is a crop of a map. One drawn instance of {symbol} is near the top of `map`, marked by four "
+               "small magenta corner brackets. Does that marked symbol have its own text label: a name printed for "
+               "it, usually just below or beside it? Answer no if there is no text near it, or if the nearby text "
+               "belongs to a different symbol, a street, an area or a house number.",
+        "where": "In `map`, {symbol} is drawn near the top, marked by four small magenta corner brackets. Find the "
+                 "name text printed for that marked symbol. Box only the letters of that name, all of its lines. Do "
+                 "not include the symbol itself, other symbols or any other text.",
+        "mark": {"top": ""},
+    },
 }
 
 class Jev:

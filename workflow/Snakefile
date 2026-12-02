@@ -497,7 +497,7 @@ if "yolo" in config:
         input: map=f"{YMAP}/map.tif", symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT,
                det=f"{OUT}/yolo/detect/stamped_{{dsplit}}.json"
         output: f"{OUT}/jev_label/{{pv}}/{{dsplit}}/{{source}}_{{mark}}/r{{rep}}/results.json"
-        wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners", pv="label-v[0-9]+"
+        wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners|top", pv="label-v[0-9]+"
         params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
         log: f"{OUT}/logs/jev_label_{{pv}}_{{dsplit}}_{{source}}_{{mark}}_r{{rep}}.log"
         shell:
