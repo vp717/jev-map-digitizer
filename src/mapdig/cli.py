@@ -14,6 +14,8 @@ STAGES = {
     "stamp":         ("mapdig.stamp", "add_args", "run", "legend-stamped YOLO patches on clean backgrounds (one split)"),
     "real-tiles":    ("mapdig.stamp", "add_args_real", "run_real", "real map patches with ground-truth labels (one split)"),
     "label-truth":   ("mapdig.label_truth", "add_args", "run", "which class icons have a visible name label, and its text box"),
+    "block-images":  ("mapdig.blocks", "add_args", "run", "val/test blocks as images, clean or with one synthetic print-and-scan effect"),
+    "jev-verify":    ("mapdig.verify", "add_args", "run", "idea 1: YOLO proposes candidates, Jev decides each (adaptive Choice)"),
     "detect-yolo":   ("mapdig.detect_yolo", "add_args", "run", "run a trained YOLO model on the blocks of one split"),
     "jev-label":     ("mapdig.jev_label", "add_args", "run", "Jev: does each icon have its own name label, and where (scored)"),
     "train-yolo":    ("mapdig.train_yolo", "add_args", "run", "train a YOLO detector on a stamped or real dataset"),

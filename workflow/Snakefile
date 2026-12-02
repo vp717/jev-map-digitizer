@@ -483,19 +483,28 @@ if "yolo" in config:
             "--repeat {wildcards.rep} --lazy {params.api} --outdir $(dirname {output.summary}) > {log} 2>&1"
 
     # Label association (docs/research/notes.md, 2026-12-02): YOLO detections per split, then Jev per point.
-    rule detect_yolo:
-        input: model=f"{OUT}/yolo/models/{{ymodel}}/weights/best.pt", map=f"{YMAP}/map.tif", split=YSPLIT
-        output: f"{OUT}/yolo/detect/{{ymodel}}_{{dsplit}}.json"
-        wildcard_constraints: dsplit="val|test"
-        log: f"{OUT}/logs/detect_{{ymodel}}_{{dsplit}}.log"
+    # Block images (clean or one synthetic effect) and YOLO detections on them.
+    rule block_images:
+        input: map=f"{YMAP}/map.tif", split=YSPLIT
+        output: f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        log: f"{OUT}/logs/blocks_{{dsplit}}_{{cond}}.log"
         shell:
-            "{ML} mapdig detect-yolo --model {input.model} --map {input.map} --split-json {input.split} "
-            "--split {wildcards.dsplit} --out {output} > {log} 2>&1"
+            "{ML} mapdig block-images --map {input.map} --split-json {input.split} --split {wildcards.dsplit} "
+            "--condition {wildcards.cond} --outdir $(dirname {output}) > {log} 2>&1"
+
+    rule detect_yolo:
+        input: model=f"{OUT}/yolo/models/{{ymodel}}/weights/best.pt", images=f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json"
+        output: f"{OUT}/yolo/detect/{{ymodel}}_{{dsplit}}_{{cond}}.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        log: f"{OUT}/logs/detect_{{ymodel}}_{{dsplit}}_{{cond}}.log"
+        shell:
+            "{ML} mapdig detect-yolo --model {input.model} --images $(dirname {input.images}) --out {output} > {log} 2>&1"
 
     LABELS = f"{OUT}/labels/{Y['area']}_z{Y['zoom']}_s{Y['scale']}/labels.json"
     rule jev_label:
         input: map=f"{YMAP}/map.tif", symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT,
-               det=f"{OUT}/yolo/detect/stamped_{{dsplit}}.json"
+               det=f"{OUT}/yolo/detect/stamped_{{dsplit}}_clean.json"
         output: f"{OUT}/jev_label/{{pv}}/{{dsplit}}/{{source}}_{{mark}}/r{{rep}}/results.json"
         wildcard_constraints: dsplit="val|test", source="yolo|truth", mark="none|corners|top", pv="label-v[0-9]+"
         params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
@@ -505,3 +514,16 @@ if "yolo" in config:
             "--labels {input.labels} --split-json {input.split} --split {wildcards.dsplit} --source {wildcards.source} "
             "--detections {input.det} --mark {wildcards.mark} --prompt-version {wildcards.pv} --repeat {wildcards.rep} {params.api} "
             "--outdir $(dirname {output}) > {log} 2>&1"
+
+    # Idea 1: YOLO proposes (down to conf 0.001), Jev judges each candidate.
+    rule jev_verify:
+        input: det=f"{OUT}/yolo/detect/stamped_{{dsplit}}_{{cond}}.json", images=f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json",
+               symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT
+        output: f"{OUT}/ideas/verify/{{dsplit}}_{{cond}}_r{{rep}}.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
+        log: f"{OUT}/logs/verify_{{dsplit}}_{{cond}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig jev-verify --detections {input.det} --images $(dirname {input.images}) --symbols {input.symbols} "
+            "--classes {input.classes} --labels {input.labels} --split-json {input.split} --repeat {wildcards.rep} "
+            "{params.api} --out {output} > {log} 2>&1"
