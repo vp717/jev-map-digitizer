@@ -91,8 +91,8 @@ All on the test blocks, scored **one-to-one, same class, within 7 px** (strict a
 9. `register-scan`: georeference scans onto the render grid.
 10. Jev on test blocks, degraded tiles and scans.
 
-## Open items
+## Settled after the design session
 
-- Whether "500 m" is measured in ground metres or Web Mercator metres (a block is about 625 or 420 map px; both fit an A4 page at 0.25 mm/px).
-- Whether the legend page gets damaged.
-- Jev's cost over the test blocks and stress tests, estimated before running.
+- **Block size:** 500 m in Web Mercator units (EPSG:3857, the render's own grid): 419 map px per block side, about 335 m on the ground at 48°N. Chosen for simplicity; the user had no preference.
+- **Legend page:** scanned both undamaged and damaged, as separate test conditions.
+- **Jev's cost** over the test blocks and stress tests is estimated before running.
