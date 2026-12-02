@@ -81,7 +81,7 @@ All on the test blocks, scored **one-to-one, same class, within 7 px** (strict a
 ## Stages to build
 
 1. `render` / `groundtruth` with faded variants hidden; 27-row legend sheet.
-2. `split`: 500 m blocks.
+2. `split`: 800 m blocks (Web Mercator).
 3. `clean-background`: renders with our class icons hidden.
 4. `stamp`: synthetic train and val patches with YOLO labels.
 5. `train`: YOLOv8 in the `ml` container (legend-only, real-label, noise-trained).
