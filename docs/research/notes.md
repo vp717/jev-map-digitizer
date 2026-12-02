@@ -569,3 +569,20 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 - **Stage `label-truth`:** re-render with every TextSymbolizer of our classes' features at opacity 0 (text and halo; 85 symbolizers, all in `text-point`); the diff is the label text. The base re-render equals `map.tif` exactly, so nothing moves. A text blob counts as an icon's label if it is centred under the icon (|dx| ≤ 3 px) with its top 4–13 px below the icon centre (carto `text-dy` 10–13). 276 blobs; **250 of 1,211 icons labelled**; 26 blobs unassigned (two neighbouring labels merged, or text of POIs outside our classes).
 - Labelled icons: train 144 of 633, **val 43 of 268, test 54 of 247**. Mostly Memorial / Stolperstein, Artwork, Doctor, Bus stop. Traffic signals, Parking, Playground, Supermarket are almost never labelled at z17 (carto prints shop names only from z18), so there are plenty of honest "no label" cases.
 - carto's placement is fixed (centred, just below the icon), so a "text directly below the icon" rule is a strong baseline on OSM. Jev has to beat that rule here; its real test is the scans and maps with less regular placement.
+
+## 2026-12-02: Label association, val pilot: Jev answers yes/no well, but boxes the icon
+
+- Stages `detect-yolo` (the legend-only model on every block of a split, 32 px context; reproduces the holdout detections exactly) and `jev-label` (one Jev call per YOLO detection at cutoff 0.25: a 128 px crop enlarged 4×, plus the legend excerpt; Noul "has its own label?" + Box "where?"). Scored against `label-truth`: a hit needs yes, a true label, and IoU ≥ 0.5.
+- Val blocks: 262 detections, 43 with a label. Five variants, about $0.02 each ($0.09 in total):
+
+| Prompt / mark | yes/no accuracy | labels said yes (of 43) | false yes | hits (IoU ≥ 0.5) |
+|---|---|---|---|---|
+| v1, centred, no mark | 0.924 | 31 | 8 | 0 |
+| v1, centred, corner brackets | 0.931 | 31 | 6 | 0 |
+| v2 (box "only the letters, not the symbol"), no mark | 0.924 | 31 | 8 | 0 |
+| v2, corner brackets | 0.924 | 28 | 5 | 2 |
+| v3, icon a quarter from the top, brackets | 0.924 | 29 | 6 | 0 |
+
+- **Yes/no works.** About 72% of labels are recognised, and Jev says yes for about 6 of 219 unlabelled icons. Always answering "no" would score 0.836.
+- **The box doesn't.** Jev's box is about the right size and horizontally right, but sits 11–17 map px too high, enclosing the icon (in 16–28 of about 30 cases). Saying "not the symbol itself" and moving the icon to the top of the crop didn't change this. The box anchors on the symbol the question refers to, not on the text. (Its icon boxes in the search loop are accurate, so this is not a coordinate bug: crops with both boxes drawn confirm it.)
+- Rings were replaced by corner brackets so no line crosses the label, which starts 4–13 px below the icon centre.
