@@ -545,3 +545,19 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 - **Block edges matter.** Running each block on its own, at the default cutoff 0.25, gave F1 0.982: 245/247 found, 7 false alarms. 5 of those 9 errors were icons cut by the block border. Fix: run with 32 px of surrounding map as context, count only detections centred inside the block, and score only true icons centred inside it. Then **F1 0.990: 246/247 found, 4 false alarms.** The evaluate stage will do the same. Caveat: this fix was prompted by looking at test errors, but it is a scoring correction and nothing was tuned to the scores.
 - The remaining errors at 0.25: railway-track hatching read as Traffic signals; the curve of a place label read as Shelter; a Hostel icon read as Hotel; a swimming-pool icon read as Playground. The two look-alikes are OSM icons that aren't in our classes. One Memorial is missed where two memorial icons overlap.
 - Cutoffs: 0.5 gives F1 0.992, 0.7 gives 0.994. These are not choices: the cutoff will come from synthetic val (legend-only) and real val (oracle).
+
+## 2026-12-02: Legend-only YOLO vs Jev on the 7 holdout blocks (digital)
+
+- Comparison page: private artifact "YOLO vs Jev holdout" (https://claude.ai/artifact/C9BarKb3UkpY89oK3ckxvL). Builder: `out/osm_yolo/compare_view/build.py`; Jev runs: Snakemake rules `jev_test_search` / `jev_test_vote` (`out/osm_yolo/jev_test/<block>/r<rep>/`).
+- Same input for both: each block with 32 px of context; only detections and true icons centred inside the block count. Scored one-to-one, same class, within 7 px. 247 true icons.
+- Jev setup: colour-masked (unmix) two-stage search, then the adaptive class decision; 3 runs.
+
+| | Found | Missed | False | P | R | F1 | Cost | Time |
+|---|---|---|---|---|---|---|---|---|
+| Legend-only YOLO, cutoff 0.25 (untuned) | 246 | 1 | 4 | 0.984 | 0.996 | **0.990** | $0 (≈2 h GPU training, once) | 0.4 s |
+| Jev strict, mean of 3 runs | 148.3 | 98.7 | 4.3 | 0.972 | 0.601 | **0.742** (runs 0.736–0.748) | $0.68/run | ≈12 min sequential |
+
+- Jev's gentle rule and search-only results also average 0.742; the class decision trades a few false alarms for a few hits.
+- **Jev's weakness is recall, and it is in the search loop**: of 99 misses per run only 8 are screened out (all 6 Shelters, and 2 Traffic signals). Traffic signals (67 of the 247 test icons) lose 38 per run, Memorial / Stolperstein 18 of 43, Parking 9 of 12. The demo tile (F1 ≈ 0.82) had fewer Traffic signals, so the test blocks are harder for Jev.
+- Latency: Jev's median call takes 0.27 s; a block's run is about 400 calls in sequence. With 6 Snakemake jobs in parallel, all 21 block runs took 7.5 min of wall time, with no rate limiting.
+- Caveat: the digital render favours YOLO, because the icons are pixel-identical to the legend crops. The print-and-scan test is the real comparison.
