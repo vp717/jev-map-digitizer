@@ -435,3 +435,39 @@ if "yolo" in config:
             "{ML} mapdig train-yolo --data-dir $(dirname {input.tr}) --weights {input.weights} --imgsz {Y[imgsz]} "
             "--epochs {Y[epochs]} --patience {Y[patience]} --batch {Y[batch]} --seed {Y[seed]} "
             "--outdir {OUT}/yolo/models/{wildcards.ymodel} > {log} 2>&1"
+
+    # Jev on the test blocks (docs/yolo-pipeline.md, method 3): the best current setup, colour-masked
+    # (unmix) two-stage search, then the adaptive class decision; 3 runs (repeat number in the cache
+    # key only). Same input as YOLO: each block with JEV_CTX px of surrounding map; the square tile is
+    # shifted inward at the map edge. Scoring keeps only detections and true icons centred inside the
+    # block. Paid (cached): uv run snakemake {OUT}/jev_test/<block>/r<rep>/vote/summary.json
+    JEV_CTX = 32
+
+    def jev_tile(w, input):
+        import json as _j
+        sp = _j.load(open(input.split))
+        b = next(b for b in sp["blocks"] if b["id"] == w.block)
+        T = round(sp["block_px"]) + 2 * JEV_CTX
+        W, H = sp["size_px"]
+        x0, y0 = b["window"][:2]
+        return f"--tile {min(max(0, x0 - JEV_CTX), W - T)} {min(max(0, y0 - JEV_CTX), H - T)} --tile-px {T}"
+
+    rule jev_test_search:
+        input: map=f"{YMAP}/map.tif", gt=f"{YMAP}/gt.gpkg", symbols=YLEG, palette=f"{OUT}/palette/palette.json",
+               split=YSPLIT
+        output: report=f"{OUT}/jev_test/{{block}}/r{{rep}}/report.json"
+        params: tile=jev_tile, api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
+        log: f"{OUT}/logs/jev_test_{{block}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig demo-tile --map {input.map} --gt {input.gt} --symbols {input.symbols} {params.tile} "
+            "--mask-palette {input.palette} --mask-mode unmix --mask-tol {PAL_TOL} --repeat {wildcards.rep} "
+            "{params.api} --outdir $(dirname {output.report}) > {log} 2>&1"
+
+    rule jev_test_vote:
+        input: map=f"{YMAP}/map.tif", symbols=YLEG, report=f"{OUT}/jev_test/{{block}}/r{{rep}}/report.json"
+        output: summary=f"{OUT}/jev_test/{{block}}/r{{rep}}/vote/summary.json"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}"
+        log: f"{OUT}/logs/jev_test_vote_{{block}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig exp-vote --map {input.map} --symbols {input.symbols} --demo-report {input.report} --threshold 0.95 "
+            "--repeat {wildcards.rep} --lazy {params.api} --outdir $(dirname {output.summary}) > {log} 2>&1"
