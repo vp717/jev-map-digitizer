@@ -8,6 +8,7 @@ Legend-only, no-per-map-training point-symbol detection with TypeSafe **Jev**, c
 
 - **Scope:** point symbols only. Areas, lines and text are future work.
 - **Phases:** (1) OpenStreetMap renders, (2) cleaner digital topographic maps, (3) scans of printed maps. Inputs are always already georeferenced.
+- **Update 2026-12-02:** "scans" now means printed, hand-damaged and scanned copies of the same OSM maps; other paper maps are out of scope for now. Scans are georeferenced against the render. See [yolo-pipeline.md](yolo-pipeline.md).
 
 ## Phase 1 data: OpenStreetMap
 

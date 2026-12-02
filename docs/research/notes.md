@@ -4,6 +4,27 @@ A running lab notebook for the map-digitizer project: findings, numbers, surpris
 
 ---
 
+## 2026-12-02: Legend-stamped YOLO comparison agreed; design in ../yolo-pipeline.md
+
+- New comparison pipeline: YOLO trained only on Opus legend crops stamped onto renderer-cleaned train-block backgrounds (DIGMAPPER-style), against Jev and a real-label YOLO, on digital test blocks, synthetic print-and-scan damage, and printed, hand-damaged and scanned A4 pages. Full decisions in [../yolo-pipeline.md](../yolo-pipeline.md).
+- **YOLO setting noted as requested:** YOLOv8s, 640 px tiles upscaled to **1280 inside YOLO** (`imgsz 1280`), 100 epochs, seed 17. Reason: icons are only 12–14 px at z17, near YOLO's smallest scale (stride 8) at native size. Native 640 is an ablation. This choice affects every YOLO number, so state it in the paper.
+- **Faded "restricted access" variants are now removed everywhere** for this work (hidden in every render, dropped from the legend: 27 rows), not just excluded from scoring.
+- Validation for the legend-only model is synthetic (val-block backgrounds); a real-val "oracle" cutoff is reported only as a diagnostic. Test blocks are the holdout.
+
+---
+
+## 2026-12-02: How DIGMAPPER made its synthetic point-symbol training data
+
+Read from [arXiv 2506.16006v1](https://arxiv.org/html/2506.16006v1), §2.4, for the planned legend-stamped YOLO pipeline.
+
+- **Backgrounds:** map content areas (found by their layout module), with *annotated* symbol regions masked out. So the masking used ground-truth annotations, not a detector. How masked areas were filled (inpainting, colour, white) is not stated. Removal of text and lines is not stated.
+- **Symbols:** cropped from an official symbol standard by a GPT-based table reader, then "randomly overlaid" with random rotation, rescaling and blur. No placement or overlap rules; the authors note random placement ignores context such as nearby lines. Random numbers are placed beside bedding symbols.
+- **Scale:** 1,000 × 1,000 px patches; "10,000 synthetic patches, ~3,000 per class" (these don't reconcile for 5 or 12 classes). Trained YOLOv8 on synthetic plus human labels from 100 USGS maps. Image size, epochs: not stated.
+- **Effect:** overall F1 0.79 → 0.82 with synthetic data added. Rare classes gained most (lineation 0 → 0.13).
+- **Implication for us:** their masking needs annotations. On OSM our render-diff truth gives exact masks (close to a clean render); for scans it would need labels, so it is not a legend-only method there.
+
+---
+
 ## 2026-11-20: Run-to-run noise of the whole search, with and without the colour mask
 
 **Setup.**
