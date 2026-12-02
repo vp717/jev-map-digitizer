@@ -527,3 +527,17 @@ if "yolo" in config:
             "{ML} mapdig jev-verify --detections {input.det} --images $(dirname {input.images}) --symbols {input.symbols} "
             "--classes {input.classes} --labels {input.labels} --split-json {input.split} --repeat {wildcards.rep} "
             "{params.api} --out {output} > {log} 2>&1"
+
+    # Idea 2: palette colour blobs as candidates (no training), Jev judges each. tol: clean 12, degraded 30.
+    rule jev_blobs:
+        input: images=f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json", palette=f"{OUT}/palette/palette.json",
+               symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT
+        output: f"{OUT}/ideas/blobs/{{dsplit}}_{{cond}}_r{{rep}}.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}",
+                tol=lambda w: 12 if w.cond == "clean" else 30
+        log: f"{OUT}/logs/blobs_{{dsplit}}_{{cond}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig jev-blobs --images $(dirname {input.images}) --palette {input.palette} --symbols {input.symbols} "
+            "--classes {input.classes} --labels {input.labels} --split-json {input.split} --tol {params.tol} "
+            "--repeat {wildcards.rep} {params.api} --out {output} > {log} 2>&1"
