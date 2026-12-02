@@ -537,3 +537,11 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 | Real-label | 0.906 | 0.953 | 0.959 | 0.916 |
 
 - The legend-only model beats the real-label model on real icons. Likely reasons: on the digital render the map icons are pixel-identical to the legend crops, and the stamped set has ~3,000 examples per row against ~600 real icons in total. Digital is the easy case; the scans are the real test. Not test-block numbers: test scoring (one-to-one, 7 px) comes with the evaluate stage.
+
+## 2026-12-02: Legend-only YOLO on the holdout blocks, first look
+
+- Viewer: private artifact "Legend-only YOLO holdout" (https://claude.ai/artifact/Q2cyRvair31YLNmWuv7MTS), with a cutoff slider and live scoring. Scripts and data are in `out/osm_yolo/yolo/holdout_view/` (one-off, not a pipeline stage yet).
+- Setup: each of the 7 test blocks is run whole at 2× (imgsz ≈ 2 × image size, as in training), with detections kept down to 0.05. Scored one-to-one, same class, within 7 px.
+- **Block edges matter.** Running each block on its own, at the default cutoff 0.25, gave F1 0.982: 245/247 found, 7 false alarms. 5 of those 9 errors were icons cut by the block border. Fix: run with 32 px of surrounding map as context, count only detections centred inside the block, and score only true icons centred inside it. Then **F1 0.990: 246/247 found, 4 false alarms.** The evaluate stage will do the same. Caveat: this fix was prompted by looking at test errors, but it is a scoring correction and nothing was tuned to the scores.
+- The remaining errors at 0.25: railway-track hatching read as Traffic signals; the curve of a place label read as Shelter; a Hostel icon read as Hotel; a swimming-pool icon read as Playground. The two look-alikes are OSM icons that aren't in our classes. One Memorial is missed where two memorial icons overlap.
+- Cutoffs: 0.5 gives F1 0.992, 0.7 gives 0.994. These are not choices: the cutoff will come from synthetic val (legend-only) and real val (oracle).
