@@ -525,7 +525,7 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 - The snapshot is pinned by our own md5 `68650c43…` and the OSM replication timestamp **2026-11-18T21:21:02Z**. The "latest" file changes daily, so the `.pbf` must be archived with the paper.
 - openstreetmap-carto's `get-fonts.sh` fails (the Noto Emoji zip is invalid), so we use Ubuntu's Noto packages instead. Noto Emoji is missing, which only affects emoji in labels.
 
-### 2026-12-02 — YOLO: both models trained; first look on real val icons
+## 2026-12-02: YOLO models trained, first look on real val icons
 
 - Legend-only (stamped): stopped early at epoch 59, best epoch 39, synthetic val mAP50-95 0.994 (flat from about epoch 15: synthetic val can't tell epochs apart). Real-label: 100 epochs, best 98 (probably still improving; rerun with more epochs before calling it the ceiling).
 - Both models run on the **real val blocks** (26 patches, 268 icons; Ultralytics' own IoU scoring, P/R at its best-F1 confidence, so a cutoff chosen on these labels = oracle-like):
