@@ -58,6 +58,27 @@ GRID_PROMPTS = {   # idea 3 (stage jev-grid)
     },
 }
 
+BOX_PROMPTS = {   # idea 4 (stage jev-labelbox)
+    "box-v1": {
+        "q": "`map` is a crop of a map. At its centre one drawn {symbol} is marked by four small magenta corner "
+             "brackets. Blue numbered boxes mark pieces of text near it. Which box holds the name printed for the "
+             "marked symbol? Text that belongs to a street, an area, a house number or another symbol is not its name.",
+        "box": "Box {i} holds the name printed for the marked symbol.",
+        "none": "None of the numbered boxes holds a name printed for the marked symbol: it has no name, or its name "
+                "is not boxed.",
+    },
+    "box-v2": {   # v1 rejected bus-stop names that are street names ("Albertstrasse")
+        "q": "`map` is a crop of a map. At its centre one drawn {symbol} is marked by four small magenta corner "
+             "brackets. Blue numbered boxes mark pieces of text near it. Which box holds the name printed for the "
+             "marked symbol? Its name is printed in the same colour as the symbol, usually centred just below it; it "
+             "may look like a street or place name (a bus stop is often named after its street). Text in a "
+             "different colour, house numbers, and text clearly closer to another symbol are not its name.",
+        "box": "Box {i} holds the name printed for the marked symbol.",
+        "none": "None of the numbered boxes holds a name printed for the marked symbol: it has no name, or its name "
+                "is not boxed.",
+    },
+}
+
 class Jev:
     def __init__(self, cache, model=MODEL, prompt_version="v1", repeat=0):
         self.repeat = repeat   # run-level repeat number: cache key only, the request sent is unchanged
@@ -170,6 +191,28 @@ class Jev:
             qs = {c: Noul(instructions=p["cell"].format(symbol=symbol, cell=c)) for c in cells}
             with self.client.attach_assets(legend):
                 r = self.client.system_one(state={"map": tile}, questions=qs, model=self.model)
+            return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
+
+        return self.cache.get_or_call("typesafe", request, call)
+
+    def which_box(self, crop_png: bytes, legend_png: bytes, label: str, n: int, version="box-v2"):
+        """Idea 4: Choice among numbered candidate text boxes ('1'..'n') and 'none'. Returns the cache entry."""
+        from typesafe_sdk import Choice, Image
+        p = BOX_PROMPTS[version]
+        request = {"model": self.model, "prompt_version": version, "questions": "which_box", "n": n,
+                   "crop_sha256": sha256_bytes(crop_png), "legend_sha256": sha256_bytes(legend_png), "label": label}
+        if self.repeat:
+            request["repeat"] = self.repeat
+
+        def call():
+            crop, legend = Image(crop_png), Image(legend_png)
+            symbol = _symbol_phrase(label, str(legend), True)
+            criteria = {str(i): p["box"].format(i=i) for i in range(1, n + 1)}
+            criteria["none"] = p["none"]
+            with self.client.attach_assets(legend):
+                r = self.client.system_one(state={"map": crop},
+                                           questions={"which": Choice(instructions=p["q"].format(symbol=symbol), criteria=criteria)},
+                                           model=self.model)
             return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
 
         return self.cache.get_or_call("typesafe", request, call)

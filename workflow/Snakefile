@@ -555,3 +555,17 @@ if "yolo" in config:
             "{ML} mapdig jev-grid --images $(dirname {input.images}) --palette {input.palette} --symbols {input.symbols} "
             "--classes {input.classes} --labels {input.labels} --split-json {input.split} --tol {params.tol} --verify "
             "--repeat {wildcards.rep} {params.api} --out {output} > {log} 2>&1"
+
+    # Idea 4: label association as a Choice among numbered candidate text boxes. tol: clean 25, degraded 35.
+    rule jev_labelbox:
+        input: images=f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json", palette=f"{OUT}/palette/palette.json",
+               symbols=YLEG, classes=config["classes"], labels=LABELS, split=YSPLIT
+        output: f"{OUT}/ideas/labelbox/{{dsplit}}_{{cond}}_r{{rep}}.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}",
+                tol=lambda w: 25 if w.cond == "clean" else 35
+        log: f"{OUT}/logs/labelbox_{{dsplit}}_{{cond}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig jev-labelbox --images $(dirname {input.images}) --palette {input.palette} --symbols {input.symbols} "
+            "--classes {input.classes} --labels {input.labels} --split-json {input.split} --tol {params.tol} "
+            "--repeat {wildcards.rep} {params.api} --out {output} > {log} 2>&1"
