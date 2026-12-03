@@ -17,6 +17,7 @@ STAGES = {
     "block-images":  ("mapdig.blocks", "add_args", "run", "val/test blocks as images, clean or with one synthetic print-and-scan effect"),
     "jev-verify":    ("mapdig.verify", "add_args", "run", "idea 1: YOLO proposes candidates, Jev decides each (adaptive Choice)"),
     "jev-blobs":     ("mapdig.blobs", "add_args", "run", "idea 2: palette colour blobs as candidates, Jev decides each (no training)"),
+    "jev-grid":      ("mapdig.grid", "add_args", "run", "idea 3: Jev yes/no per cell of a numbered grid, instead of Box"),
     "detect-yolo":   ("mapdig.detect_yolo", "add_args", "run", "run a trained YOLO model on the blocks of one split"),
     "jev-label":     ("mapdig.jev_label", "add_args", "run", "Jev: does each icon have its own name label, and where (scored)"),
     "train-yolo":    ("mapdig.train_yolo", "add_args", "run", "train a YOLO detector on a stamped or real dataset"),

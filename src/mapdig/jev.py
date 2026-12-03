@@ -49,6 +49,15 @@ LABEL_PROMPTS = {   # label association (stage jev-label); versioned like PROMPT
     },
 }
 
+GRID_PROMPTS = {   # idea 3 (stage jev-grid)
+    "grid-v1": {
+        "cell": "`map` is a map excerpt with a magenta grid drawn over it. Rows are labelled A-H down the left edge and "
+                "columns 1-8 along the top, so each cell has a name such as C5. Is the centre of a drawn {symbol} "
+                "inside grid cell {cell}? Answer yes only if the symbol's centre lies in that cell, not if only part "
+                "of the symbol reaches into it.",
+    },
+}
+
 class Jev:
     def __init__(self, cache, model=MODEL, prompt_version="v1", repeat=0):
         self.repeat = repeat   # run-level repeat number: cache key only, the request sent is unchanged
@@ -141,6 +150,26 @@ class Jev:
                     questions={"present": Noul(instructions=p["present"].format(symbol=symbol)),
                                "where": Box(instructions=p["where"].format(symbol=symbol))},
                     model=self.model)
+            return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
+
+        return self.cache.get_or_call("typesafe", request, call)
+
+    def grid_cells(self, tile_png: bytes, legend_png: bytes, label: str, cells, version="grid-v1"):
+        """Idea 3: one call, a Noul per grid cell: 'is the centre of the symbol inside cell <c>?'.
+        cells: names such as 'C5' (row letter, column number). Answers keyed by cell name."""
+        from typesafe_sdk import Image, Noul
+        p = GRID_PROMPTS[version]
+        request = {"model": self.model, "prompt_version": version, "questions": "grid_cells", "cells": list(cells),
+                   "tile_sha256": sha256_bytes(tile_png), "legend_sha256": sha256_bytes(legend_png), "label": label}
+        if self.repeat:
+            request["repeat"] = self.repeat
+
+        def call():
+            tile, legend = Image(tile_png), Image(legend_png)
+            symbol = _symbol_phrase(label, str(legend), True)
+            qs = {c: Noul(instructions=p["cell"].format(symbol=symbol, cell=c)) for c in cells}
+            with self.client.attach_assets(legend):
+                r = self.client.system_one(state={"map": tile}, questions=qs, model=self.model)
             return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
 
         return self.cache.get_or_call("typesafe", request, call)

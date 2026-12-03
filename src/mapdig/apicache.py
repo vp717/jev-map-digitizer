@@ -5,7 +5,7 @@ of its bytes. Modes: online (use cache, call on miss), offline (miss is an error
 replays), refresh (always call, overwrite). Each entry stores the request description,
 the response, token usage, latency and time, so cost can be summed later.
 """
-import datetime, hashlib, json, os, time
+import datetime, hashlib, json, os, threading, time
 
 def sha256_bytes(b):
     return hashlib.sha256(b).hexdigest()
@@ -39,7 +39,7 @@ class ApiCache:
                  "latency_s": round(time.time() - t0, 3),
                  "called_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp"
+        tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"   # unique: processes and threads may write the same key
         with open(tmp, "w") as fh:
             json.dump(entry, fh)
         os.replace(tmp, path)
