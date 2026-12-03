@@ -19,6 +19,7 @@ STAGES = {
     "jev-blobs":     ("mapdig.blobs", "add_args", "run", "idea 2: palette colour blobs as candidates, Jev decides each (no training)"),
     "jev-grid":      ("mapdig.grid", "add_args", "run", "idea 3: Jev yes/no per cell of a numbered grid, instead of Box"),
     "jev-labelbox":  ("mapdig.labelbox", "add_args", "run", "idea 4: label association as a Choice among numbered text boxes"),
+    "jev-areas":     ("mapdig.areas", "add_args", "run", "idea 5: legend fill per region, Jev Choice vs nearest colour"),
     "detect-yolo":   ("mapdig.detect_yolo", "add_args", "run", "run a trained YOLO model on the blocks of one split"),
     "jev-label":     ("mapdig.jev_label", "add_args", "run", "Jev: does each icon have its own name label, and where (scored)"),
     "train-yolo":    ("mapdig.train_yolo", "add_args", "run", "train a YOLO detector on a stamped or real dataset"),

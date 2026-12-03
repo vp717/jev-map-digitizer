@@ -195,6 +195,27 @@ class Jev:
 
         return self.cache.get_or_call("typesafe", request, call)
 
+    def which_fill(self, crop_png: bytes, options, version="fill-v1"):
+        """Idea 5: Choice among legend fill swatches [(name, png)] + 'none' for the area outlined in magenta."""
+        from typesafe_sdk import Choice, Image
+        request = {"model": self.model, "prompt_version": version, "questions": "which_fill",
+                   "crop_sha256": sha256_bytes(crop_png), "options": [[n, sha256_bytes(b)] for n, b in options]}
+        if self.repeat:
+            request["repeat"] = self.repeat
+
+        def call():
+            criteria = {n: Image(b) for n, b in options}
+            criteria["none"] = "The outlined area is not painted with any of these fills: it is a road, path, line, text or symbol."
+            r = self.client.system_one(
+                state={"map": Image(crop_png)},
+                questions={"which": Choice(instructions="`map` is a crop of a map with one area outlined in magenta. Which "
+                                                        "of these legend fill colours is that area painted with?",
+                                           criteria=criteria)},
+                model=self.model)
+            return r.model_dump(mode="json"), r.usage.model_dump(mode="json")
+
+        return self.cache.get_or_call("typesafe", request, call)
+
     def which_box(self, crop_png: bytes, legend_png: bytes, label: str, n: int, version="box-v2"):
         """Idea 4: Choice among numbered candidate text boxes ('1'..'n') and 'none'. Returns the cache entry."""
         from typesafe_sdk import Choice, Image

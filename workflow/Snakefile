@@ -569,3 +569,15 @@ if "yolo" in config:
             "{ML} mapdig jev-labelbox --images $(dirname {input.images}) --palette {input.palette} --symbols {input.symbols} "
             "--classes {input.classes} --labels {input.labels} --split-json {input.split} --tol {params.tol} "
             "--repeat {wildcards.rep} {params.api} --out {output} > {log} 2>&1"
+
+    # Idea 5: areas. diff (flood-fill tolerance): 3 for noise and jpeg, else 2.
+    rule jev_areas:
+        input: images=f"{OUT}/blocks/{{dsplit}}/{{cond}}/meta.json", clean=f"{OUT}/blocks/{{dsplit}}/clean/meta.json"
+        output: f"{OUT}/ideas/areas/{{dsplit}}_{{cond}}_r{{rep}}.json"
+        wildcard_constraints: dsplit="val|test", cond="clean|[a-z]+_[123]"
+        params: api=f"--cache {config['api']['cache']} --api-mode {config['api']['mode']}",
+                diff=lambda w: 3 if w.cond.split("_")[0] in ("noise", "jpeg") else 2
+        log: f"{OUT}/logs/areas_{{dsplit}}_{{cond}}_r{{rep}}.log"
+        shell:
+            "{ML} mapdig jev-areas --images $(dirname {input.images}) --clean $(dirname {input.clean}) --diff {params.diff} "
+            "--repeat {wildcards.rep} {params.api} --out {output} > {log} 2>&1"
