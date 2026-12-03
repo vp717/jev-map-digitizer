@@ -594,3 +594,13 @@ This matters for scans (phase 3). If absolute size is what counts, low-resolutio
 - **Idea 1 (stage `jev-verify`): YOLO candidates down to 0.001, Jev's adaptive class decision on each.** Rule chosen on val: keep YOLO ≥ 0.25 **plus** low-confidence candidates whose class Jev agrees with. Test F1 (YOLO@0.25 → rule): clean 0.990 → 0.986; blur_2 0.745 → **0.840**; blur_3 0.148 → **0.314**; jpeg_2 0.917 → **0.942**; jpeg_3 0.862 → **0.897**; other medium effects ±0.004. Using Jev as the only judge ("agree") is worse (it rejects real icons on blurred crops). $2.38 for 14 runs.
 - **Idea 2 (stage `jev-blobs`): palette colour blobs as candidates, Jev judges, no training.** Val clean: 1,240 candidates cover 239/268 icons (missed: mainly Traffic signals clustered at junctions); **F1 0.852** (P 0.857, R 0.847), $0.81.
 - **TypeSafe credits ran out** during the idea 2 test runs (HTTP 402). Calls made before that are cached.
+
+## 2026-12-03: Five Jev ideas, part 2: all five done, reports in docs/research/ideas/
+
+- **Idea 1 (YOLO proposes, Jev verifies):** final as in part 1. A single val-tuned YOLO cutoff (0.2) does not get Jev's gains (blur 2: 0.767 vs 0.840).
+- **Idea 2 (colour blobs + Jev, no training):** test clean F1 **0.876** (P 0.869, R 0.883), blur 2 0.590. Beats Jev's own search, well below YOLO.
+- **Idea 3 (grid yes/no localisation, `jev-grid`):** the grid alone is imprecise (refined F1 0.52; Jev says yes to many wrong cells). With palette snapping and a class check: test clean **0.828** (P 0.973), blur 2 0.511.
+- **Idea 4 (labels as a Choice, `jev-labelbox`):** class-colour text candidates cover 49/54 test labels. Jev picks the right box for **37/54** (F1 0.692), against 0-2/43 with Box prompts and 0.333 for carto's "below" rule. Prompt box-v1 had excluded street names and so rejected bus-stop names; box-v2 fixed that. Damage breaks the candidates (12-16/54 under blur 2 / JPEG 3).
+- **Idea 5 (area fills, `jev-areas`):** nearest legend colour beats Jev on true colours (0.86 vs 0.57 pixel accuracy). Jev wins under colour fade (colour 2: 0.47 vs 0.31; colour 3: 0.33 vs 0.20). Jev confuses similar greens and greys.
+- Fix: ApiCache temp files are now unique per process and thread (two runs writing the same key crashed).
+- Cost of part 2: about $7.7; all five ideas $10.12.
